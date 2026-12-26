@@ -1,0 +1,1 @@
+Package { name: "dither", version: "0.1.0", ffi: Ffi { symbols: ["creative_dither_v1"] } }
