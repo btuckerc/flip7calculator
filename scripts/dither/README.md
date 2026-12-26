@@ -44,3 +44,31 @@ milliseconds over three passes were
 | --- | ---: | ---: | ---: | ---: |
 | 3840 × 1646 | 17 | 962.009 | 24.510 | 13.876 |
 | 3840 × 2560 | 29 | 1536.140 | 60.587 | 22.420 |
+
+## Icon generation
+
+The same build also exports `tile_bounds` and `variant_pair`. Pass
+`--blood-dither /absolute/path/to/dither.so` to `icon/generate_icon_variants.py`
+to enable both. The default still uses Pillow and Python alone. An explicit
+library must provide both exports or the command stops before saving any icons.
+The generator writes the usual three app assets.
+
+For a read-only check, add the following command inside the temporary build
+subshell above, after the library build.
+
+```sh
+python3 -IB check_icons.py --blood-dither "$tmp/dither.so" --benchmark
+```
+
+The check covers generated images, thresholds, malformed buffers and the
+repository artwork. On Linux x86-64 with Blood 0.0.23 and Pillow 12.3.0 the
+library remained 79,896 bytes. Median CPU milliseconds over five warm passes
+on the 2816 × 1536 original and 1024 × 1024 light icon were
+
+| Operation | Pillow | Blood |
+| --- | ---: | ---: |
+| Tile crop including bilinear downscale | 110.76 | 25.70 |
+| Dark and tinted pair including gradient | 707.51 | 14.72 |
+
+These timings include buffer conversions and exclude library loading, the
+final light icon resize, comparisons and file I/O.

@@ -23,3 +23,68 @@ pub fn creative_dither_v1(mut rgb: [u8], shifts: [i8]) -> u64 {
     }
     rgb.len
 }
+
+// Packed RGB. Dark starts with the Pillow gradient. Tinted is fully overwritten.
+@export("variant_pair")
+pub fn variant_pair(src: [u8], mut dark: [u8], mut tinted: [u8]) -> u64 {
+    if src.len % 3 != 0 || dark.len != src.len || tinted.len != src.len { return 0 }
+    for i in 0..(src.len / 3) {
+        let j = i * 3
+        let r = src[j].to_u64()
+        let g = src[j + 1].to_u64()
+        let b = src[j + 2].to_u64()
+        let lum = 0.299 * r.to_f64() + 0.587 * g.to_f64() + 0.114 * b.to_f64()
+        let tint = 0u8
+        if r > 170 && g > 80 && b < 140 && r > b + 80 {
+            // Clamp before converting to u8. 243 is the first overflowing input.
+            dark[j] = if r >= 243 { 255u8 } else { (r.to_f64() * 1.05).to_u8() }
+            dark[j + 1] = if g >= 243 { 255u8 } else { (g.to_f64() * 1.05).to_u8() }
+            dark[j + 2] = b.to_u8()
+            tint = 255
+        } else if lum < 205.0 {
+            let shade = if lum < 120.0 { 240u8 } else if lum * 0.55 < 70.0 { 70u8 } else { (lum * 0.55).to_u8() }
+            dark[j] = shade
+            dark[j + 1] = shade
+            dark[j + 2] = shade
+            tint = if lum < 120.0 { 255u8 } else if lum < 140.0 { 140u8 } else { lum.to_u8() }
+        }
+        tinted[j] = tint
+        tinted[j + 1] = tint
+        tinted[j + 2] = tint
+    }
+    src.len
+}
+
+// Inclusive bounds. Preserve the Python sentinel for an empty selection.
+@export("tile_bounds")
+pub fn tile_bounds(src: [u8], width: u64, saturation: f64, light: f64, mut dest: [u64]) -> u64 {
+    if width == 0 || src.len % 3 != 0 || (src.len / 3) % width != 0 || dest.len != 4 { return 0 }
+    let height = src.len / 3 / width
+    let left = width
+    let top = height
+    let right = 0u64
+    let bottom = 0u64
+    for y in 0..height {
+        for x in 0..width {
+            let j = (y * width + x) * 3
+            let r = src[j].to_f64()
+            let g = src[j + 1].to_f64()
+            let b = src[j + 2].to_f64()
+            let hi = if r > g { r } else { g }
+            let lo = if r < g { r } else { g }
+            if b > hi { hi = b }
+            if b < lo { lo = b }
+            if (hi - lo) / 255.0 > saturation || 0.299 * r + 0.587 * g + 0.114 * b < light {
+                if x < left { left = x }
+                if y < top { top = y }
+                if x > right { right = x }
+                if y > bottom { bottom = y }
+            }
+        }
+    }
+    dest[0] = left
+    dest[1] = top
+    dest[2] = right
+    dest[3] = bottom
+    4
+}

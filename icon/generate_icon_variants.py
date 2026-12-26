@@ -10,8 +10,11 @@ Goals:
   - keep only the foreground glyph (cards + arrows + calculator), with appropriate contrast.
 """
 
-from PIL import Image, ImageDraw
+import argparse
 import os
+from pathlib import Path
+
+from PIL import Image, ImageDraw
 
 # Paths
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -62,30 +65,62 @@ def _is_orange_accent(r: int, g: int, b: int) -> bool:
     return r > 170 and g > 80 and b < 140 and (r - b) > 80
 
 
-def crop_to_gradient_tile_square(
-    img: Image.Image,
-    sat_thresh: float = CROP_SAT_THRESH,
-    lum_thresh: float = CROP_LUM_THRESH,
-    inset_percent: float = CROP_INSET_PERCENT,
-    downscale_max: int = CROP_DOWNSCALE_MAX,
-) -> Image.Image:
-    """
-    Crop to the colorful gradient tile (removing the large white outer canvas).
+class BloodIcons:
+    """Optional packed-RGB operations from the creative renderer's library."""
 
-    Strategy:
-    - Downscale for speed
-    - Find bounds of pixels that are either:
-      - sufficiently saturated (the gradient tile)
-      - sufficiently dark (the glyph outlines)
-    - Scale bounds back up, inset slightly to remove halo/shadow, then square-crop.
-    """
-    rgb = img.convert("RGB")
-    w, h = rgb.size
+    def __init__(self, path: Path):
+        import ctypes as c
 
-    scale = min(1.0, float(downscale_max) / float(max(w, h)))
-    sw = max(1, int(round(w * scale)))
-    sh = max(1, int(round(h * scale)))
-    small = rgb.resize((sw, sh), Image.Resampling.BILINEAR)
+        self.lib = lib = c.CDLL(str(path.resolve(strict=True)))
+        rgb = [c.c_void_p, c.c_size_t]
+        lib.variant_pair.argtypes = rgb * 3
+        lib.variant_pair.restype = c.c_uint64
+        lib.tile_bounds.argtypes = rgb + [c.c_uint64, c.c_double, c.c_double,
+                                          c.POINTER(c.c_uint64), c.c_size_t]
+        lib.tile_bounds.restype = c.c_uint64
+        lib.blood_thread_enter.argtypes = []
+        lib.blood_thread_enter.restype = c.c_int32
+        lib.blood_thread_leave.argtypes = []
+        lib.blood_thread_leave.restype = None
+
+    def _call(self, operation, *args):
+        if self.lib.blood_thread_enter() != 0:
+            raise RuntimeError("Blood thread initialization failed")
+        try:
+            return operation(*args)
+        finally:
+            self.lib.blood_thread_leave()
+
+    def bounds(self, small, sat_thresh, lum_thresh):
+        import ctypes as c
+
+        if small.mode != "RGB" or not small.width:
+            raise ValueError("Expected RGB tile with positive width")
+        src = small.tobytes()
+        out = (c.c_uint64 * 4)()
+        if self._call(self.lib.tile_bounds, src, len(src), small.width,
+                      sat_thresh, lum_thresh, out, len(out)) != len(out):
+            raise RuntimeError("Blood tile bounds failed")
+        return tuple(out)
+
+    def variants(self, image):
+        import ctypes as c
+
+        src = image.convert("RGB").tobytes()
+        size = image.size
+        n = len(src)
+        if not n:
+            return Image.new("RGB", size), Image.new("RGB", size)
+        buffer = c.c_uint8 * n
+        dark = buffer.from_buffer_copy(create_dark_gradient(size).tobytes())
+        tinted = buffer()
+        if self._call(self.lib.variant_pair, src, n, dark, n, tinted, n) != n:
+            raise RuntimeError("Blood icon variants failed")
+        return Image.frombytes("RGB", size, dark), Image.frombytes("RGB", size, tinted)
+
+
+def _tile_bounds(small, sat_thresh, lum_thresh):
+    sw, sh = small.size
     pixels = small.load()
 
     min_x, min_y = sw, sh
@@ -108,6 +143,36 @@ def crop_to_gradient_tile_square(
                     max_x = x
                 if y > max_y:
                     max_y = y
+    return min_x, min_y, max_x, max_y
+
+
+def crop_to_gradient_tile_square(
+    img: Image.Image,
+    sat_thresh: float = CROP_SAT_THRESH,
+    lum_thresh: float = CROP_LUM_THRESH,
+    inset_percent: float = CROP_INSET_PERCENT,
+    downscale_max: int = CROP_DOWNSCALE_MAX,
+    *, blood=None,
+) -> Image.Image:
+    """
+    Crop to the colorful gradient tile (removing the large white outer canvas).
+
+    Strategy:
+    - Downscale for speed
+    - Find bounds of pixels that are either:
+      - sufficiently saturated (the gradient tile)
+      - sufficiently dark (the glyph outlines)
+    - Scale bounds back up, inset slightly to remove halo/shadow, then square-crop.
+    """
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+
+    scale = min(1.0, float(downscale_max) / float(max(w, h)))
+    sw = max(1, int(round(w * scale)))
+    sh = max(1, int(round(h * scale)))
+    small = rgb.resize((sw, sh), Image.Resampling.BILINEAR)
+    bounds = blood.bounds if blood else _tile_bounds
+    min_x, min_y, max_x, max_y = bounds(small, sat_thresh, lum_thresh)
 
     if max_x <= min_x or max_y <= min_y:
         return rgb
@@ -155,8 +220,8 @@ def crop_to_gradient_tile_square(
     return cropped
 
 
-def create_light_icon(original_img: Image.Image) -> Image.Image:
-    cropped = crop_to_gradient_tile_square(original_img)
+def create_light_icon(original_img: Image.Image, *, blood=None) -> Image.Image:
+    cropped = crop_to_gradient_tile_square(original_img, blood=blood)
     return cropped.resize((TARGET_SIZE, TARGET_SIZE), Image.Resampling.LANCZOS).convert("RGB")
 
 
@@ -252,23 +317,37 @@ def create_tinted_icon(source_img):
     return result
 
 
+def create_icon_pair(source_img, *, blood=None):
+    if blood:
+        return blood.variants(source_img)
+    return create_dark_icon(source_img), create_tinted_icon(source_img)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--blood-dither", type=Path, help="Trusted library built from scripts/dither")
+    args = parser.parse_args()
+    try:
+        blood = BloodIcons(args.blood_dither) if args.blood_dither else None
+    except (OSError, AttributeError) as exc:
+        parser.error(f"Cannot load icon exports from --blood-dither: {exc}")
+
+
     print("Loading original artwork...")
     original = Image.open(ORIGINAL_SOURCE)
     print(f"Original size: {original.size}, mode: {original.mode}")
 
     print("\nCreating LIGHT icon (crop away white border, keep gradient)...")
-    light = create_light_icon(original)
+    light = create_light_icon(original, blood=blood)
     light.save(LIGHT_OUT, "PNG")
     print(f"✓ Saved: {LIGHT_OUT}")
 
     print("\nCreating DARK icon...")
-    dark_icon = create_dark_icon(light)
+    dark_icon, tinted_icon = create_icon_pair(light, blood=blood)
     dark_icon.save(DARK_OUT, "PNG")
     print(f"✓ Saved: {DARK_OUT}")
 
     print("\nCreating TINTED icon...")
-    tinted_icon = create_tinted_icon(light)
     tinted_icon.save(TINTED_OUT, "PNG")
     print(f"✓ Saved: {TINTED_OUT}")
     
