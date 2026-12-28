@@ -1,6 +1,6 @@
-# App Store Listing — Flip 7 Calculator
+# App Store Listing — Flipping Seven Calculator
 
-Use this document to prepare your App Store Connect submission. Fill in the blanks and copy/paste into App Store Connect.
+This is a draft listing template. See the [published App Store page](https://apps.apple.com/us/app/flipping-seven-calculator/id6756905042) for current features and availability.
 
 ---
 
@@ -8,7 +8,7 @@ Use this document to prepare your App Store Connect submission. Fill in the blan
 
 | Field | Value |
 |-------|-------|
-| **App Name** (30 chars max) | `Flip 7 Calculator` |
+| **App Name** (30 chars max) | `Flipping Seven Calculator` |
 | **Subtitle** (30 chars max) | `Score tracker for card game` |
 | **Bundle ID** | `com.tcraig.flip7calculator.ios` |
 | **SKU** | `flip7calculator` |
@@ -30,7 +30,7 @@ Use this document to prepare your App Store Connect submission. Fill in the blan
 ## Keywords (100 characters max, comma-separated)
 
 ```
-flip 7,card game,score tracker,score keeper,card score,game calculator,flip seven,board game scorer
+card game,score tracker,score keeper,card score,game calculator,round history,board game scorer
 ```
 
 *(98 characters — adjust as needed)*
@@ -42,18 +42,18 @@ flip 7,card game,score tracker,score keeper,card score,game calculator,flip seve
 ### Short Promotional Text (170 chars max, can be updated without review)
 
 ```
-Track scores for Flip 7 card games quickly and accurately. Supports multiple players, undo, and automatic bonus calculation.
+Track scores for card games quickly and accurately. Supports multiple players, undo, and automatic bonus calculation.
 ```
 
 ### Full Description (4000 chars max)
 
 ```
-Flip 7 Calculator is the ultimate companion for tracking scores during your Flip 7 card game sessions.
+Flipping Seven Calculator keeps score for your whole table on one iPhone or iPad.
 
 FEATURES
 • Multi-player support — add as many players as you need
 • Quick card entry — tap to log each card drawn
-• Automatic scoring — calculates bonuses (×2 multipliers, +5/+10 modifiers, Flip 7 bonus) instantly
+• Automatic scoring — calculates bonuses (×2 multipliers, +5/+10 modifiers, seven-card bonus) instantly
 • Round-by-round history — review past rounds at a glance
 • Undo support — made a mistake? Roll it back
 • Customizable themes — light, dark, or system preference
@@ -70,7 +70,7 @@ PRIVACY
 This app collects no personal data. All game data is stored locally on your device and is never uploaded anywhere.
 
 ---
-Flip 7 Calculator is an unofficial companion app and is not affiliated with or endorsed by the creators of Flip 7.
+Flipping Seven Calculator is an independent scorekeeping app.
 ```
 
 ---
@@ -82,34 +82,14 @@ Use for each new version submitted.
 ### Version 1.0
 
 ```
-Initial release — track Flip 7 scores with ease!
+Initial release — track scores with ease!
 ```
 
 ---
 
 ## Privacy Policy
 
-Apple requires a privacy policy URL even for apps that collect no data.
-
-**Option A — Host your own**
-Create a simple page (GitHub Pages, Notion, personal site) with the following text:
-
-> **Privacy Policy for Flip 7 Calculator**
->
-> Last updated: [DATE]
->
-> Flip 7 Calculator does not collect, store, or share any personal information. All data (player names, scores, settings) is stored locally on your device using standard iOS storage and is never transmitted to any server.
->
-> This app does not use analytics, advertising, or third-party tracking services.
->
-> If you have questions, contact: [YOUR EMAIL]
-
-**Option B — Use a free generator**
-Sites like termly.io or freeprivacypolicy.com can generate a compliant policy.
-
-| Field | Your Value |
-|-------|------------|
-| **Privacy Policy URL** | `https://___________` |
+[Published privacy policy](https://btuckerc.dev/privacy/flipping-seven-calculator)
 
 ---
 
@@ -128,7 +108,7 @@ Sites like termly.io or freeprivacypolicy.com can generate a compliant policy.
 | Field | Value |
 |-------|-------|
 | **Demo Account Required?** | No |
-| **Notes for Reviewer** | This is a simple score-tracking utility for the Flip 7 card game. Launch the app, add player names, and tap cards to track scores. No login or network access required. |
+| **Notes for Reviewer** | This is a simple score-tracking utility for card games. Launch the app, add player names, and tap cards to track scores. No login or network access required. |
 
 ---
 
@@ -190,7 +170,7 @@ App Store Connect requires screenshots for each device class you support. Since 
 2. **Active Round** — mid-game with cards selected and scores visible
 3. **Score Summary** — end-of-round or multi-round leaderboard
 4. **Settings** — show theme options
-5. **Flip 7 Bonus** — highlight the 7-card bonus indicator
+5. **Seven-card bonus** — highlight the 7-card bonus indicator
 
 > Tip: Use Xcode Simulator or a real device to capture. Consider adding device frames via tools like Screenshots.pro or Rotato.
 
@@ -227,7 +207,6 @@ Ensure:
 
 ## Notes
 
-- **Trademark disclaimer**: The in-app UI and App Store description include a note that this app is unofficial and not affiliated with the Flip 7 game creators. Adjust wording if you obtain explicit permission.
 - **Localization**: Currently English only. Add more languages in Xcode's String Catalogs if desired.
 
 ---
